@@ -1,13 +1,12 @@
 using UnityEngine;
 
-[DefaultExecutionOrder(200)]
 public class GopherBolt : MonoBehaviour
 {
-    const float Speed = 2.1f;
+    const float Speed = 0.1f;
     const float Radius = 0.004f;
     GopherTask task;
     HyperObject hyperObject;
-    float remaining = 1.5f;
+    float remaining = 100.5f;
     bool spent;
 
     public void Initialize(GopherTask owner, GyroVector pose)
@@ -17,7 +16,7 @@ public class GopherBolt : MonoBehaviour
         hyperObject.localGV = pose;
     }
 
-    void LateUpdate()
+    void Update()
     {
         if (!task || !hyperObject) { Destroy(gameObject); return; }
         if (InputManager.pauseInput || task.Complete) return;
@@ -30,12 +29,13 @@ public class GopherBolt : MonoBehaviour
     public void Advance(float deltaTime)
     {
         if (spent) return;
-        int steps = Mathf.Max(1, Mathf.CeilToInt(Speed * deltaTime / 0.003f));
+        int steps = Mathf.Max(1, Mathf.CeilToInt(Speed * deltaTime / 0.02f));
         Vector3 step = HM.HyperTranslate(Vector3.forward * (Speed * deltaTime / steps));
         for (int i = 0; i < steps; i++)
         {
             hyperObject.localGV = new GyroVector(step) + hyperObject.localGV;
-            if (Blocked(hyperObject.localGV)) { Stop(); return; }
+            hyperObject.UpdateComposedGV();
+            if (Blocked(hyperObject.composedGV)) { Stop(); return; }
             foreach (var target in task.Targets)
             {
                 if (!target.CanBeHit || !WithinRadius(hyperObject.localGV.Point(), target.Center, target.hitRadius)) continue;
@@ -58,7 +58,7 @@ public class GopherBolt : MonoBehaviour
         for (int i = 0; i < WCollider.AllColliders.Count; i++)
         {
             var group = WCollider.AllColliders[i];
-            if (group.skip || !group.ho || (group.ho.localGV - pose).vec.sqrMagnitude > 2) continue;
+            if (group.skip || !group.ho || (group.ho.localGV - pose).vec.sqrMagnitude > 0.5f) continue;
             var hit = WCollider.Collide(Vector3.zero, Radius, i, i + 1, false, pose);
             if (hit.displacement.sqrMagnitude > 1e-10f) return true;
         }
@@ -67,7 +67,7 @@ public class GopherBolt : MonoBehaviour
 
     public static bool WithinRadius(Vector3 a, Vector3 b, float angularRadius)
     {
-        float chord = 2f * Mathf.Sin(angularRadius * 0.5f);
+        float chord = 2f * Mathf.Sin(angularRadius * 1f);
         return (OnSphere(a) - OnSphere(b)).sqrMagnitude <= chord * chord;
     }
 

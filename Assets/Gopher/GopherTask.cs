@@ -40,6 +40,9 @@ public class GopherTask : MonoBehaviour
         boltMaterial.SetColor("_Color", new Color(0.25f, 0.95f, 1));
         boltMaterial.SetFloat("_Ambient", 1);
         boltMaterial.EnableKeyword("GLOW");
+        boltMaterial.SetOverrideTag("HyperRenderType", "Transparent");
+        boltMaterial.SetOverrideTag("Queue", "Transparent");
+        boltMaterial.renderQueue = 3000;
         CreateWeapon();
         foreach (var actor in stage.gophers)
         {
@@ -121,12 +124,20 @@ public class GopherTask : MonoBehaviour
         var viewPose = new GyroVector(Quaternion.Inverse(rotation) * stage.player.HeadCollisionPoint(), rotation);
         viewPose = new GyroVector(Vector3.forward * 0.025f) + viewPose;
         SpawnBolt(viewPose - HyperObject.worldGV);
+        
+        // Startle any currently emerged gophers so participants must use antipodal/spherical trajectories
+        foreach (var target in targets)
+        {
+            if (target.CanBeHit)
+                target.Hide();
+    }
+
         cooldown = 0.5f;
         weaponAnimator.SetTrigger("Fire");
         Shots++;
         PlaySound(shotSound, 0.35f);
         return true;
-    }
+}
 
     public GopherBolt SpawnBolt(GyroVector pose)
     {
