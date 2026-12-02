@@ -30,6 +30,8 @@ The beach keeps its tapered outline and now extends 50% farther in width and dep
 
 Each of the four gophers has a persistent dirt burrow using a soil-rim mesh and shading recovered from the original farm. The rim is seated on the local curved terrain, with a dark recessed center. The weapon uses the game's original skinned model, three-bone rig, color palette, ambient-occlusion map, controller, and firing animation. Its first-person mounting is adapted to this project's camera. These visual restorations retain the reconstructed four-gopher gameplay.
 
+Exactly four gopher burrows remain, one for each active gopher. Seven unused openings embedded in the original terrain, including the animated barn mesh, have been removed along with their baked dark shadows. **Tools > Hyperbolica Gophers > Remove Unused Burrows** reapplies the cleanup; the playable-level check verifies the one-to-one burrow mapping and checks for leftover terrain rims and shadows.
+
 **Exploration:** **Space** jumps, **left click** kicks a nearby ball in the direction you face, **B** recalls the ball in front of you, **R** resets the scene, and **Esc** opens the pause menu. Step onto the trampoline to bounce automatically. The pause menu switches between the two exploration spaces.
 
 Use **Tools > Complex Space > Open Elliptic Exploration / Open Hyperbolic Exploration** to select an exploration scene. The farm also has **Tools > Hyperbolica Gophers > Open Gopher Scene / Preview Spherical Farm**

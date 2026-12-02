@@ -77,6 +77,7 @@ public static class GopherSceneCheck
             foreach (var transform in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (transform.name.IndexOf("NPC", StringComparison.OrdinalIgnoreCase) >= 0) throw new Exception("Unexpected NPC.");
             CheckRecoveredVisuals(stage);
+            GopherBurrowCleanup.CheckOnlyActiveBurrows(stage);
             CheckGameplay(stage.GetComponent<GopherTask>());
             CaptureBurrow(stage);
             if (errors.Count > 0) throw new Exception(string.Join("\n", errors));
@@ -88,7 +89,7 @@ public static class GopherSceneCheck
             camera.transform.localRotation = Quaternion.Euler(0, 180, 0);
             BeachSceneBuilder.Render(camera, Reports + "/FarmBehind.png");
             camera.transform.localRotation = rotation;
-            File.WriteAllText(Reports + "/Check.txt", "PASS: Four gophers, no NPCs, requested landmarks, six connected spherical ground cells. Visual checks: four original soil rims, original gun rig and controller, separate color/AO maps. Gameplay checks: emergence limit, hidden targets reject hits, weapon cooldown, blocked plasma, curved plasma hits all four targets, stunned targets reject repeat hits, completion, reset. No runtime errors.\n");
+            File.WriteAllText(Reports + "/Check.txt", "PASS: Four gophers, no NPCs, requested landmarks, six connected spherical ground cells. Visual checks: exactly four burrows, one per active gopher; no unused soil rims or baked hole shadows in static or animated terrain; original gun rig/controller and separate color/AO maps. Gameplay checks: emergence limit, hidden targets reject hits, weapon cooldown, blocked plasma, curved plasma hits all four targets, stunned targets reject repeat hits, completion, reset. No runtime errors.\n");
             Debug.Log("[Gopher] Playable level checks passed. Report: " + Path.GetFullPath(Reports + "/Check.txt"));
             Finish(0);
         }
