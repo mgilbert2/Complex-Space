@@ -8619,7 +8619,7 @@ MonoBehaviour:
   umbrella: {fileID: 0}
   chest: {fileID: 424198269824866977}
   chestStart: {x: 0.1, y: 0, z: 0.06}
-  chestStartAngle: -31
+  chestStartAngle: -90
 --- !u!4 &1117258557
 Transform:
   m_ObjectHideFlags: 0
