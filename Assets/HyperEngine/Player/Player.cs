@@ -27,6 +27,7 @@ public class Player : MonoBehaviour {
     [System.NonSerialized] public float LAG_MOVE = 0.05f;
     [System.NonSerialized] public Map map;
     public float height = 0.1f;
+    [Range(0.1f, 0.55f)] public float collisionRadiusRatio = CAP_RADIUS;
     public float walkingSpeed = 2.0f; //Relative to height
     public float jumpSpeed = 2.2f;    //Relative to height
     public Vector3 startHyper = new Vector3(0, 0, 0);
@@ -145,7 +146,7 @@ public class Player : MonoBehaviour {
     }
 
     public float CollisionRadius() {
-        return height * CAP_RADIUS;
+        return height * collisionRadiusRatio;
     }
 
     public float ScaleFactor() {

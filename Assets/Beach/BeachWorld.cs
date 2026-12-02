@@ -17,6 +17,8 @@ public class BeachWorld : MonoBehaviour
     void Awake()
     {
         ConfigureGeometry();
+        // A narrower walking body lets the camera approach small puzzle props.
+        GetComponent<BeachPuzzle>().player.collisionRadiusRatio = 0.25f;
         WCollider.AllColliders.Clear();
         HyperObject.worldGV = GyroVector.identity;
         HyperObject.isShaking = false;

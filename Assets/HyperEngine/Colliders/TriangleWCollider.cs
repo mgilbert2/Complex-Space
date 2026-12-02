@@ -33,7 +33,9 @@ public class TriangleWCollider : WCollider {
         float r1 = (q1 - boundingC).sqrMagnitude;
         float r2 = (q2 - boundingC).sqrMagnitude;
         float r3 = (q3 - boundingC).sqrMagnitude;
-        boundingR = Mathf.Sqrt(Mathf.Min(Mathf.Min(r1, r2), r3));
+        // The broad phase must enclose every corner. Using the nearest corner
+        // rejects valid contacts near the ends of long or narrow triangles.
+        boundingR = Mathf.Sqrt(Mathf.Max(Mathf.Max(r1, r2), r3));
     }
 
     public override float DE(Vector3 p) {

@@ -19,19 +19,18 @@ public static class BeachTaskRefinement
 
         var beach = GameObject.Find("Beach — treasure area only");
         foreach (var collider in beach.GetComponents<WarpCollider>()) UnityEngine.Object.DestroyImmediate(collider);
-        var floor = beach.AddComponent<WarpCollider>();
-        floor.boundingMeshes = new[] { beach.GetComponent<MeshFilter>().sharedMesh };
-        floor.removeFloorTriangles = true;
+        // Player supplies the walking plane. Raised recovered sand details must
+        // not become invisible obstacles around the chest and destination.
 
         var colliderBox = world.chest.GetComponent<WarpCollider>();
-        var bounds = world.chest.GetComponent<MeshFilter>().sharedMesh.bounds;
-        colliderBox.boundingBoxes = new[] { new WarpCollider.Box { pos = bounds.center, size = bounds.size } };
-        colliderBox.boundingMeshes = Array.Empty<Mesh>();
+        colliderBox.boundingBoxes = Array.Empty<WarpCollider.Box>();
+        colliderBox.boundingMeshes = new[] { world.chest.GetComponent<MeshFilter>().sharedMesh };
         colliderBox.boundingCylinders = Array.Empty<WarpCollider.Cylinder>();
         colliderBox.boundingSpheres = Array.Empty<WarpCollider.Sphere>();
         colliderBox.boundingTriangles = Array.Empty<WarpCollider.Triangle>();
         colliderBox.boundingPlanes = Array.Empty<WarpCollider.Plane>();
         colliderBox.removeFloorTriangles = true;
+        puzzle.player.collisionRadiusRatio = 0.25f;
 
         var material = new Material(Shader.Find("Custom/HyperbolicShader"));
         material.SetColor("_Color", new Color(0.04f, 0.85f, 0.95f));

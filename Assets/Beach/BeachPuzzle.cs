@@ -83,9 +83,23 @@ public class BeachPuzzle : MonoBehaviour
         // A distant center-radius approximation must never move the chest.
         var contact = WCollider.Collide(movingPlayer.BodyCollisionPoint() + delta,
             movingPlayer.CollisionRadius(), chestCollider.groupIx, chestCollider.groupIx + 1);
+        // Player resolves both ends of its capsule. The lid can touch the upper
+        // end first; ignoring that contact blocks walking without pushing.
+        var headContact = WCollider.Collide(movingPlayer.HeadCollisionPoint() + delta,
+            movingPlayer.CollisionRadius(), chestCollider.groupIx, chestCollider.groupIx + 1);
+        if (new Vector2(headContact.displacement.x, headContact.displacement.z).sqrMagnitude >
+            new Vector2(contact.displacement.x, contact.displacement.z).sqrMagnitude)
+            contact = headContact;
         if (contact.displacement.sqrMagnitude < 1e-12f) return;
-        // Translation follows a geodesic; the frame is parallel transported rather than manually rotated.
-        Vector3 targetViewPoint = HM.MobiusAdd(delta * 0.9f, center);
+        // Resolve only the overlap along the contacted face. Moving by the whole
+        // input step makes the box run ahead, especially at corners or on approach.
+        Vector3 push = -contact.displacement;
+        push.y = 0;
+        if (Vector3.Dot(push, delta) <= 0) return;
+        push = Vector3.ClampMagnitude(push, delta.magnitude);
+        // Contact displacement is already in the player's projected chart.
+        // TransportTo preserves the geodesic's parallel-transported frame.
+        Vector3 targetViewPoint = center + push;
         GyroVector nextView = TransportTo(viewPose, targetViewPoint);
         GyroVector nextLocal = nextView - HyperObject.worldGV;
         Vector3 nextUnit = HM.PoincareToUnit(nextLocal.Point(), true);

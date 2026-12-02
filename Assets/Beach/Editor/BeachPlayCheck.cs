@@ -109,16 +109,17 @@ public static class BeachPlayCheck
                 puzzle.player.inputDelta=Vector3.forward*.001f;
                 puzzle.OnPreCollide(puzzle.player);
                 Check(puzzle.pushCount==0,"Chest cannot be pushed from a distance");
-                HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(new Vector3(0.1f,0,-0.10f),true));
-                foreach(var ho in UnityEngine.Object.FindObjectsByType<HyperObject>(FindObjectsSortMode.None)) ho.UpdateCollisions();
-                puzzle.player.inputDelta=Vector3.back*.001f;
-                puzzle.OnPreCollide(puzzle.player);
-                Check(puzzle.pushCount==0,"Walking away does not pull the chest");
-                puzzle.player.inputDelta=new Vector3(0,0,0.001f);
-                for(int i=0;i<15;i++) puzzle.OnPreCollide(puzzle.player);
-                Check(puzzle.pushCount>0 && Vector3.Distance(initial.Point(),puzzle.chest.localGV.Point())>0.0005f,"Walking into the chest pushes it");
+                CheckContinuousPush(Vector3.forward);
+                CheckContinuousPush(Vector3.back);
+                CheckContinuousPush(Vector3.right);
+                CheckContinuousPush(Vector3.left);
                 puzzle.ResetPuzzle();
                 Check(Vector3.Distance(initial.Point(),puzzle.chest.localGV.Point())<1e-6f,"Reset restores the chest position");
+                var coast = GameObject.Find("Distant coastal palms");
+                Check(coast && coast.transform.childCount == 14,"Fourteen additional coastal palms cue the curved horizon");
+                foreach (Transform palm in coast.transform)
+                    Check(BeachFootprint.Contains(palm.position, .15f),"Coastal palm grounded on sand: " + palm.name);
+                CheckTriangleBroadPhase();
                 var goal=BeachWorld.PoseAt(puzzle.hole.position,puzzle.hole.rotation);
                 var best=initial; float bestError=360; int bestLoops=0; float bestInset=0;
                 for(int n=0;n<600;n++)
@@ -154,13 +155,10 @@ public static class BeachPlayCheck
                 }
                 Check(bestError<1,"Puzzle solvable inside the sketched shoreline: "+bestLoops+" loop(s), clearance "+bestInset+", error "+bestError+" degrees");
                 puzzle.chest.localGV=BeachPuzzle.TransportTo(goal,HM.UnitToPoincare(puzzle.hole.position-Vector3.forward*.15f,true));
-                for(int step=0;step<180 && !puzzle.solved;step++)
+                HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(puzzle.hole.position-Vector3.forward*.5f,true));
+                for(int step=0;step<650 && !puzzle.solved;step++)
                 {
-                    Vector3 chestUnit=HM.PoincareToUnit(puzzle.chest.localGV.Point(),true);
-                    HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(chestUnit-Vector3.forward*.18f,true));
-                    foreach(var ho in UnityEngine.Object.FindObjectsByType<HyperObject>(FindObjectsSortMode.None))ho.UpdateCollisions();
-                    puzzle.player.inputDelta=Vector3.forward*.001f;
-                    puzzle.OnPreCollide(puzzle.player);
+                    StepWalk(Vector3.forward*.0006f);
                     puzzle.SendMessage("Update");
                 }
                 Check(puzzle.solved,"Contact-based pushing delivers the aligned chest into the hole");
@@ -186,6 +184,76 @@ public static class BeachPlayCheck
             }
         }
         catch(Exception ex){Finish(ex.ToString());}
+    }
+
+    // Exercise the same collision resolution and continuous world motion as Player.Update.
+    static void StepWalk(Vector3 delta)
+    {
+        foreach(var ho in UnityEngine.Object.FindObjectsByType<HyperObject>(FindObjectsSortMode.None)) ho.UpdateCollisions();
+        puzzle.player.inputDelta=delta;
+        puzzle.OnPreCollide(puzzle.player);
+        var hit=puzzle.player.IteratedCollide(puzzle.player.inputDelta,puzzle.player.CollisionRadius(),2);
+        var movement=hit.displacement*.9f;
+        movement.y=0;
+        var world=HyperObject.worldGVD;
+        world-=(Vector3D)movement;
+        world.vec.y=0;
+        world.AlignUpVector();
+        HyperObject.worldGVD=world;
+        puzzle.player.isPushing=false;
+    }
+
+    static void CheckContinuousPush(Vector3 direction)
+    {
+        puzzle.ResetPuzzle();
+        HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(puzzle.world.chestStart-direction*.65f,true));
+        int touchingFrames=0;
+        for(int step=0;step<350;step++)
+        {
+            int before=puzzle.pushCount;
+            Vector3 point=puzzle.chest.localGV.Point();
+            StepWalk(direction*.0006f);
+            if(puzzle.pushCount>before)
+            {
+                touchingFrames++;
+                puzzle.chest.UpdateCollisions();
+                float distance=float.PositiveInfinity;
+                Vector3 body=puzzle.player.BodyCollisionPoint();
+                Vector3 head=puzzle.player.HeadCollisionPoint();
+                var group=WCollider.AllColliders[puzzle.chest.GetComponent<WarpCollider>().groupIx];
+                foreach(var surface in group.colliders)
+                {
+                    distance=Mathf.Min(distance,Vector3.Distance(body,surface.ClosestPoint(body)));
+                    distance=Mathf.Min(distance,Vector3.Distance(head,surface.ClosestPoint(head)));
+                }
+                CheckContact(Mathf.Abs(distance-puzzle.player.CollisionRadius())<.0003f,
+                    "Contact gap/overlap after push: " + (distance-puzzle.player.CollisionRadius()));
+                CheckContact(Vector3.Distance(point,puzzle.chest.localGV.Point())<.001f,"Chest jumped ahead of the player");
+            }
+        }
+        Check(touchingFrames>50,"Continuous approach and sustained face contact from " + direction + ": " + touchingFrames + " frames; player=" + HM.PoincareToUnit((-HyperObject.worldGV).Point(),true) + "; chest=" + HM.PoincareToUnit(puzzle.chest.localGV.Point(),true));
+        if (direction == Vector3.forward)
+        {
+            foreach(var ho in UnityEngine.Object.FindObjectsByType<HyperObject>(FindObjectsSortMode.None)) ho.SendMessage("LateUpdate");
+            BeachSceneBuilder.Render(Camera.main,"../BeachContact.png");
+        }
+        int pushes=puzzle.pushCount;
+        for(int step=0;step<25;step++) StepWalk(-direction*.0006f);
+        Check(puzzle.pushCount==pushes,"Retreat does not pull the chest from " + direction);
+    }
+
+    static void CheckContact(bool success,string message)
+    {
+        if(!success) throw new Exception(message);
+    }
+
+    static void CheckTriangleBroadPhase()
+    {
+        var triangle=new TriangleWCollider(true,new Vector3(-1,0,0),new Vector3(1,0,0),new Vector3(.9f,.02f,.01f));
+        triangle.UpdateHyperbolic(GyroVector.identity);
+        foreach(var corner in new[]{triangle.p1,triangle.p2,triangle.p3})
+            CheckContact(triangle.DE(corner)<=.000001f,"Triangle broad phase excludes a vertex");
+        Check(true,"Triangle broad phase encloses all corners of an asymmetric triangle");
     }
 
     static void Finish(string failure)
