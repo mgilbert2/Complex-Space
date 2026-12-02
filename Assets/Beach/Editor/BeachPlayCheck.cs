@@ -60,6 +60,7 @@ public static class BeachPlayCheck
             {
                 puzzle=UnityEngine.Object.FindFirstObjectByType<BeachPuzzle>();
                 Check(puzzle!=null,"Puzzle loaded in Play Mode");
+                Check(!puzzle.world.umbrella && GameObject.Find("Floating treasure arrow"),"Umbrella removed and non-colliding floating arrow installed");
                 Check(!puzzle.solved,"Starting orientation is unsolved");
                 int missing=0,npcs=0;
                 foreach(var go in UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include,FindObjectsSortMode.None))
@@ -69,7 +70,8 @@ public static class BeachPlayCheck
                 }
                 Check(missing==0,"No missing scripts"); Check(npcs==0,"No NPCs");
                 var sand=GameObject.Find("Beach — treasure area only").GetComponent<MeshFilter>().sharedMesh;
-                Check(sand.bounds.size.x>12f && sand.bounds.size.z>6.5f,"Expanded shoreline dimensions match the larger beach");
+                Check(sand.bounds.size.x>13.8f && sand.bounds.size.z>9.5f,"Beach is larger and substantially wider");
+                Check(sand.bounds.max.y<.09f,"Embedded shovels and loose props have been removed from the sand mesh");
                 Check(puzzle.chest.GetComponent<MeshFilter>().sharedMesh.bounds.size.x<.3f,"Chest retains its original mesh size");
                 Check(Mathf.Abs(puzzle.player.height-BeachWorld.PlayerHeight*HM.KLEIN_V/.5774f)<1e-6f,"Player proportions match the expanded curved-space chart");
                 Check(HM.K==-1 && HM.UseRadialChart && Shader.GetGlobalFloat("_Enable")>.5f && Shader.GetGlobalFloat("_BeachRadialChart")>.5f,"Hyperbolic movement and rendering are enabled in Play Mode");
@@ -78,7 +80,7 @@ public static class BeachPlayCheck
                     loop=BeachPuzzle.TransportTo(loop,HM.UnitToPoincare(point,true));
                 float loopAngle=Quaternion.Angle(start.gyr,loop.gyr);
                 Check(Vector3.Distance(start.Point(),loop.Point())<.0001f && loopAngle>8,"Restored local curvature: closed loop rotates the frame by "+loopAngle+" degrees");
-                Check(GameObject.Find("Red and white lighthouse") && GameObject.Find("Red sailboat offshore") && GameObject.Find("Turquoise flag at treasure hole"),"Lighthouse, sailboat, and treasure marker are present");
+                Check(GameObject.Find("Red and white lighthouse") && GameObject.Find("Red sailboat offshore") && GameObject.Find("Floating treasure arrow"),"Lighthouse, sailboat, and floating treasure arrow are present");
                 Check(!BeachFootprint.Contains(GameObject.Find("Red sailboat offshore").transform.position),"Sailboat remains offshore beyond the expanded land");
                 Check(RenderSettings.skybox && Camera.main.fieldOfView>=78,"Coastal sky and wide game view are configured");
                 Check(!ShaderUtil.ShaderHasError(Shader.Find("Beach/Hyperbolic Ocean")),"Animated hyperbolic ocean shader compiles");
@@ -99,11 +101,19 @@ public static class BeachPlayCheck
                 Check(BeachFootprint.Contains(puzzle.hole.position,BeachFootprint.ChestClearance),"Treasure hole stays inside the tapered beach");
                 Check(BeachFootprint.Contains(HM.PoincareToUnit(puzzle.player.startHyper,true),.12f),"Player starts inside the tapered beach");
                 Check(BeachFootprint.Contains(new Vector3(5,0,1),.12f) &&
-                    BeachFootprint.Contains(new Vector3(-4.5f,0,3.1f),.12f),
+                    BeachFootprint.Contains(new Vector3(-4.5f,0,4f),.12f),
                     "New eastern and northwestern walking areas are inside the expanded beach");
                 initial=puzzle.chest.localGV;
-                HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(new Vector3(0.1f,0,-0.18f),true));
+                HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(new Vector3(.1f,0,-.7f),true));
+                puzzle.chest.UpdateCollisions();
+                puzzle.player.inputDelta=Vector3.forward*.001f;
+                puzzle.OnPreCollide(puzzle.player);
+                Check(puzzle.pushCount==0,"Chest cannot be pushed from a distance");
+                HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(new Vector3(0.1f,0,-0.10f),true));
                 foreach(var ho in UnityEngine.Object.FindObjectsByType<HyperObject>(FindObjectsSortMode.None)) ho.UpdateCollisions();
+                puzzle.player.inputDelta=Vector3.back*.001f;
+                puzzle.OnPreCollide(puzzle.player);
+                Check(puzzle.pushCount==0,"Walking away does not pull the chest");
                 puzzle.player.inputDelta=new Vector3(0,0,0.001f);
                 for(int i=0;i<15;i++) puzzle.OnPreCollide(puzzle.player);
                 Check(puzzle.pushCount>0 && Vector3.Distance(initial.Point(),puzzle.chest.localGV.Point())>0.0005f,"Walking into the chest pushes it");
@@ -143,12 +153,23 @@ public static class BeachPlayCheck
                     }
                 }
                 Check(bestError<1,"Puzzle solvable inside the sketched shoreline: "+bestLoops+" loop(s), clearance "+bestInset+", error "+bestError+" degrees");
-                puzzle.chest.localGV=best;
+                puzzle.chest.localGV=BeachPuzzle.TransportTo(goal,HM.UnitToPoincare(puzzle.hole.position-Vector3.forward*.15f,true));
+                for(int step=0;step<180 && !puzzle.solved;step++)
+                {
+                    Vector3 chestUnit=HM.PoincareToUnit(puzzle.chest.localGV.Point(),true);
+                    HyperObject.worldGV=new GyroVector(-HM.UnitToPoincare(chestUnit-Vector3.forward*.18f,true));
+                    foreach(var ho in UnityEngine.Object.FindObjectsByType<HyperObject>(FindObjectsSortMode.None))ho.UpdateCollisions();
+                    puzzle.player.inputDelta=Vector3.forward*.001f;
+                    puzzle.OnPreCollide(puzzle.player);
+                    puzzle.SendMessage("Update");
+                }
+                Check(puzzle.solved,"Contact-based pushing delivers the aligned chest into the hole");
                 stage=1;frames=0;
             }
             else if(stage==1 && frames>=8)
             {
                 Check(puzzle.solved,"Position and orientation alignment completes the puzzle");
+                Check(!puzzle.chest.GetComponent<WarpCollider>().enabled,"Falling chest has no lingering collision box");
                 Check(puzzle.chest.transform.localPosition.y<0,"Completed chest sinks into its hole");
                 puzzle.ResetPuzzle();
                 HyperObject.worldGV=new GyroVector(-puzzle.player.startHyper);
@@ -158,6 +179,7 @@ public static class BeachPlayCheck
             else if(stage==2 && frames>=8)
             {
                 Check(!puzzle.solved && puzzle.pushCount==0,"Reset clears completion and allows another attempt");
+                Check(puzzle.chest.GetComponent<WarpCollider>().enabled,"Reset restores the fitted chest collider");
                 Check(errors.Count==0,"No runtime errors");
                 BeachSceneBuilder.Render(Camera.main,"../BeachGameplay.png");
                 Finish(null);

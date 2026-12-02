@@ -6,11 +6,12 @@ using UnityEngine;
 public static class BeachFootprint
 {
     // Expand the shoreline without scaling the player, puzzle, or landmarks.
-    public const float LayoutScale = 4.5f;
+    public const float LayoutScale = 5f;
+    public const float DepthScale = 1.3f;
     public static readonly Vector2[] Points = MakeOutline();
     public const float ChestClearance = 0.18f;
-    public static readonly Vector2 Min = new Vector2(-1.38f, -0.745f) * LayoutScale;
-    public static readonly Vector2 Max = new Vector2(1.4f, 0.75f) * LayoutScale;
+    public static readonly Vector2 Min = new Vector2(-1.38f * LayoutScale, -0.745f * LayoutScale * DepthScale);
+    public static readonly Vector2 Max = new Vector2(1.4f * LayoutScale, 0.75f * LayoutScale * DepthScale);
 
     static Vector2[] MakeOutline()
     {
@@ -30,7 +31,7 @@ public static class BeachFootprint
         float area=0;
         for(int i=0;i<p.Length;i++) area+=Cross(p[i],p[(i+1)%p.Length]);
         if(area<0) Array.Reverse(p);
-        for(int i=0;i<p.Length;i++)p[i]*=LayoutScale;
+        for(int i=0;i<p.Length;i++)p[i]=Vector2.Scale(p[i],new Vector2(LayoutScale,LayoutScale*DepthScale));
         return p;
     }
 

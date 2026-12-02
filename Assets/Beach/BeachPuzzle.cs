@@ -48,6 +48,9 @@ public class BeachPuzzle : MonoBehaviour
         if (!solved && distanceSquared < positionToleranceSquared && angleError < angleTolerance)
         {
             solved = true;
+            // Seat the aligned box at the center before dropping it into the pit.
+            chest.localGV = goalPose;
+            chestCollider.enabled = false;
             Debug.Log("[BeachPuzzle] Chest returned to its hole with the correct orientation.");
         }
         if (solved)
@@ -75,8 +78,12 @@ public class BeachPuzzle : MonoBehaviour
         Vector3 center = viewPose.Point();
         Vector3 flat = new Vector3(center.x, 0, center.z);
         Vector3 delta = movingPlayer.inputDeltaXZ;
-        float reach = chestRadius + movingPlayer.CollisionRadius() + 0.016f;
-        if (flat.magnitude > reach || Vector3.Dot(delta, flat) <= 0 || delta.sqrMagnitude < 1e-12f) return;
+        if (Vector3.Dot(delta, flat) <= 0 || delta.sqrMagnitude < 1e-12f || chestCollider.groupIx < 0) return;
+        // Use the same capsule/body contact as the player collision system.
+        // A distant center-radius approximation must never move the chest.
+        var contact = WCollider.Collide(movingPlayer.BodyCollisionPoint() + delta,
+            movingPlayer.CollisionRadius(), chestCollider.groupIx, chestCollider.groupIx + 1);
+        if (contact.displacement.sqrMagnitude < 1e-12f) return;
         // Translation follows a geodesic; the frame is parallel transported rather than manually rotated.
         Vector3 targetViewPoint = HM.MobiusAdd(delta * 0.9f, center);
         GyroVector nextView = TransportTo(viewPose, targetViewPoint);
@@ -86,7 +93,12 @@ public class BeachPuzzle : MonoBehaviour
         if (chestCollider.groupIx < 0) return;
         var ownGroup = WCollider.AllColliders[chestCollider.groupIx];
         ownGroup.skip = true;
+        var groundGroups = new System.Collections.Generic.List<WCollider.Group>();
+        foreach (var group in WCollider.AllColliders)
+            if (group.ho && group.ho.name == "Beach — treasure area only" && !group.skip)
+            { group.skip = true; groundGroups.Add(group); }
         var obstruction = WCollider.Collide(targetViewPoint + Vector3.up * chestRadius, chestRadius);
+        foreach (var group in groundGroups) group.skip = false;
         ownGroup.skip = false;
         if (obstruction.displacement.sqrMagnitude > 1e-7f) return;
         chest.localGV = nextLocal;
@@ -106,6 +118,7 @@ public class BeachPuzzle : MonoBehaviour
         solved = false; sink = 0; pushCount = 0;
         chest.transform.localPosition = Vector3.zero;
         chest.localGV = startPose;
+        chestCollider.enabled = true;
         if (chestCollider != null && chestCollider.groupIx >= 0)
             WCollider.AllColliders[chestCollider.groupIx].skip = false;
         chest.UpdateCollisions();

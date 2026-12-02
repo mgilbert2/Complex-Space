@@ -4,6 +4,7 @@ using UnityEngine;
 
 public static class BeachMeshClipper
 {
+    [Serializable] class GroundSelection { public int[] vertices; }
     struct Vertex
     {
         public Vector3 position,normal;
@@ -26,9 +27,11 @@ public static class BeachMeshClipper
             vertices[i]=new Vertex{position=position,normal=normals[i],uv=uv[i],uv2=uv2.Length==positions.Length?uv2[i]:Vector2.zero};
         }
         var outlineTriangles=BeachFootprint.Triangulate(); var sourceTriangles=source.triangles;
+        var ground = new HashSet<int>(JsonUtility.FromJson<GroundSelection>(System.IO.File.ReadAllText("Assets/Beach/Editor/BeachGroundVertices.json")).vertices);
         var output=new List<Vertex>(); var indices=new List<int>();
         for(int i=0;i<sourceTriangles.Length;i+=3)
         {
+            if(!ground.Contains(sourceTriangles[i]) || !ground.Contains(sourceTriangles[i+1]) || !ground.Contains(sourceTriangles[i+2]))continue;
             var original=new List<Vertex>{vertices[sourceTriangles[i]],vertices[sourceTriangles[i+1]],vertices[sourceTriangles[i+2]]};
             AddClipped(original,outlineTriangles,output,indices);
         }
