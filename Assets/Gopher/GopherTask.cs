@@ -220,7 +220,6 @@ public class GopherTask : MonoBehaviour
             GUI.Label(new Rect(box.x, box.y + 14, box.width, 36), "Farm complete!", titleStyle);
             GUI.Label(new Rect(box.x + 30, box.y + 60, 400, 55),
                 "All four gophers stunned.\nTime " + finishedTime.ToString("F1") + "s · Shots " + Shots, textStyle);
-            if (GUI.Button(new Rect(box.x + 130, box.y + 128, 200, 38), "Play again (R)")) ResetLevel();
         }
         else if (InputManager.pauseInput)
             GUI.Label(new Rect(Screen.width / 2f - 200, Screen.height / 2f - 25, 400, 50), "Press Esc to resume", titleStyle);
