@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class GopherBolt : MonoBehaviour
 {
-    const float Speed = 0.1f;
+    const float Speed = 0.3f;
     const float Radius = 0.004f;
     GopherTask task;
     HyperObject hyperObject;
