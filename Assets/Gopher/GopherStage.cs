@@ -37,20 +37,6 @@ public class GopherStage : MonoBehaviour
         gameObject.AddComponent<GopherTask>().Initialize(this);
     }
 
-    void Update()
-    {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            SetPaused(!paused);
-    }
-
-    public void SetPaused(bool value)
-    {
-        paused = value;
-        InputManager.pauseInput = value;
-        Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = value;
-    }
-
     void OnDestroy()
     {
         Shader.SetGlobalFloat("_Enable", 0);
