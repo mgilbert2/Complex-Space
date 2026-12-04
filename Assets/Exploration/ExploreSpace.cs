@@ -195,11 +195,6 @@ public class ExploreSpace : MonoBehaviour
             Pause(!paused);
         }
 
-        if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
-        {
-            ResetExploration();
-        }
-
         if (paused)
         {
             return;
@@ -331,12 +326,6 @@ public class ExploreSpace : MonoBehaviour
     {
         hyperObject.localGV = pose;
         hyperObject.localGVD = (GyroVectorD)pose;
-    }
-
-    /// <summary>Reloads the scene, restoring its original landmarks and ball.</summary>
-    public void ResetExploration()
-    {
-        SceneManager.LoadScene(gameObject.scene.name);
     }
 
     /// <summary>Places a stationary ball on the ground just ahead of the player.</summary>
