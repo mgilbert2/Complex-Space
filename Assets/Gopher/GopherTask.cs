@@ -56,7 +56,6 @@ public class GopherTask : MonoBehaviour
     void Update()
     {
         if (!stage) return;
-        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) ResetLevel();
         if (InputManager.pauseInput) return;
         if (!Complete)
         {
