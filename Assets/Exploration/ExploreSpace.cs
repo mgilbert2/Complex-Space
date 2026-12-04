@@ -195,11 +195,6 @@ public class ExploreSpace : MonoBehaviour
             Pause(!paused);
         }
 
-        if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
-        {
-            ResetExploration();
-        }
-
         if (paused)
         {
             return;
@@ -333,12 +328,6 @@ public class ExploreSpace : MonoBehaviour
         hyperObject.localGVD = (GyroVectorD)pose;
     }
 
-    /// <summary>Reloads the scene, restoring its original landmarks and ball.</summary>
-    public void ResetExploration()
-    {
-        SceneManager.LoadScene(gameObject.scene.name);
-    }
-
     /// <summary>Places a stationary ball on the ground just ahead of the player.</summary>
     public void RecallBall()
     {
@@ -383,7 +372,7 @@ public class ExploreSpace : MonoBehaviour
         GUI.Box(new Rect(15, Screen.height - 112, 570, 96), "");
         GUI.Label(new Rect(28, Screen.height - 106, 550, 27), title);
         GUI.Label(new Rect(28, Screen.height - 80, 550, 25),
-            "WASD move · Space jump · click to kick · B recall ball · R reset · Esc pause");
+            "WASD move · Space jump · click to kick · B recall ball · Esc pause");
         GUI.Label(new Rect(28, Screen.height - 55, 550, 25),
             "Step onto the central trampoline. Use the six colored stone columns to find your bearings.");
     }
