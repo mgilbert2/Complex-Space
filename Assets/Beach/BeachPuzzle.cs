@@ -16,7 +16,7 @@ public class BeachPuzzle : MonoBehaviour
     public int pushCount;
     GyroVector startPose, goalPose;
     WarpCollider chestCollider;
-    bool mapVisible, paused;
+    bool mapVisible;
     float sink;
     GUIStyle title, body;
     Texture2D mapTexture;
@@ -29,7 +29,6 @@ public class BeachPuzzle : MonoBehaviour
         player.AddPreCollision(this);
         Player.ENABLE_HEAD_BOB = false;
         Player.CAM_SMOOTHING_PREF = 1;
-        SetPaused(false);
     }
 
     void Update()
@@ -37,11 +36,9 @@ public class BeachPuzzle : MonoBehaviour
         var keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.escapeKey.wasPressedThisFrame) SetPaused(!paused);
             if (keyboard.rKey.wasPressedThisFrame) ResetPuzzle();
             if (keyboard.qKey.wasPressedThisFrame) mapVisible = !mapVisible;
         }
-        if (paused && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) SetPaused(false);
         GyroVector relative = chest.localGV - goalPose;
         distanceSquared = relative.Point().sqrMagnitude;
         angleError = Quaternion.Angle(relative.gyr, Quaternion.identity);
@@ -64,7 +61,6 @@ public class BeachPuzzle : MonoBehaviour
 
     public void OnPreCollide(Player movingPlayer)
     {
-        if (paused) return;
         var proposedWorld=HyperObject.worldGV-movingPlayer.inputDeltaXZ;
         var proposedUnit=HM.PoincareToUnit((-proposedWorld).Point(),true);
         if(!BeachFootprint.Contains(proposedUnit,.08f))
@@ -138,14 +134,6 @@ public class BeachPuzzle : MonoBehaviour
         chest.UpdateCollisions();
     }
 
-    void SetPaused(bool value)
-    {
-        paused = value;
-        InputManager.pauseInput = value;
-        Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = value;
-    }
-
     void OnDisable()
     {
         if (player) player.RemovePreCollision(this);
@@ -168,8 +156,7 @@ public class BeachPuzzle : MonoBehaviour
         GUI.Box(new Rect(20,h-144,470,124),GUIContent.none);
         GUI.Label(new Rect(36,h-135,440,32),solved ? "The chest is home. Curse lifted!" : "Return the chest to its hole",title);
         GUI.Label(new Rect(36,h-101,440,46),solved ? "Press R to try again." : "Push it by walking into it.",body);
-        GUI.Label(new Rect(36,h-53,440,26),"WASD Move  ·  Mouse Look  ·  Q Map  ·  R Reset  ·  Esc Cursor",body);
-        if (paused) GUI.Label(new Rect(w/2-140,h/2-20,280,60),"Click to continue",title);
+        GUI.Label(new Rect(36,h-53,440,26),"WASD Move  ·  Mouse Look  ·  Q Map  ·  R Reset",body);
         if (mapVisible) DrawMap(new Rect(w-280,20,260,295));
     }
 
