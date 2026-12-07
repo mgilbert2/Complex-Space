@@ -43,7 +43,6 @@ public class ExploreSpace : MonoBehaviour
     [Tooltip("Number of terrain-origin changes during this play session.")]
     public int streamCount;
 
-    bool paused;
     float bounceCooldown;
     Vector3 trampolineRestScale;
     AudioSource bounceAudio;
@@ -66,7 +65,6 @@ public class ExploreSpace : MonoBehaviour
     {
         Configure();
         ResetSharedEngineState();
-        Pause(false);
     }
 
     void ResetSharedEngineState()
@@ -189,21 +187,6 @@ public class ExploreSpace : MonoBehaviour
     void Update()
     {
         var keyboard = Keyboard.current;
-
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-        {
-            Pause(!paused);
-        }
-
-        if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
-        {
-            ResetExploration();
-        }
-
-        if (paused)
-        {
-            return;
-        }
 
         if (keyboard != null && keyboard.bKey.wasPressedThisFrame)
         {
@@ -333,12 +316,6 @@ public class ExploreSpace : MonoBehaviour
         hyperObject.localGVD = (GyroVectorD)pose;
     }
 
-    /// <summary>Reloads the scene, restoring its original landmarks and ball.</summary>
-    public void ResetExploration()
-    {
-        SceneManager.LoadScene(gameObject.scene.name);
-    }
-
     /// <summary>Places a stationary ball on the ground just ahead of the player.</summary>
     public void RecallBall()
     {
@@ -355,23 +332,10 @@ public class ExploreSpace : MonoBehaviour
         ball.Initialize(nearbyPose - groundView);
     }
 
-    void Pause(bool value)
-    {
-        paused = value;
-        InputManager.pauseInput = value;
-        Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = value;
-    }
-
     void OnGUI()
     {
         DrawInstructions();
         GUI.Label(new Rect(Screen.width / 2 - 5, Screen.height / 2 - 12, 20, 25), "+");
-
-        if (paused)
-        {
-            DrawPauseMenu();
-        }
     }
 
     void DrawInstructions()
@@ -383,23 +347,9 @@ public class ExploreSpace : MonoBehaviour
         GUI.Box(new Rect(15, Screen.height - 112, 570, 96), "");
         GUI.Label(new Rect(28, Screen.height - 106, 550, 27), title);
         GUI.Label(new Rect(28, Screen.height - 80, 550, 25),
-            "WASD move · Space jump · click to kick · B recall ball · R reset · Esc pause");
+            "WASD move · Space jump · click to kick · B recall ball");
         GUI.Label(new Rect(28, Screen.height - 55, 550, 25),
             "Step onto the central trampoline. Use the six colored stone columns to find your bearings.");
-    }
-
-    void DrawPauseMenu()
-    {
-        if (GUI.Button(new Rect(Screen.width / 2 - 105, Screen.height / 2 + 30, 210, 35), "Resume"))
-        {
-            Pause(false);
-        }
-
-        string switchLabel = elliptic ? "Explore hyperbolic space" : "Explore elliptic space";
-        if (GUI.Button(new Rect(Screen.width / 2 - 105, Screen.height / 2 + 72, 210, 35), switchLabel))
-        {
-            SceneManager.LoadScene(elliptic ? "Hyperbolic Exploration" : "Elliptic Exploration");
-        }
     }
 
     void OnDestroy()
