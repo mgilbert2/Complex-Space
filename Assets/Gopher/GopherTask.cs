@@ -203,7 +203,7 @@ public class GopherTask : MonoBehaviour
         GUI.Box(new Rect(20, Screen.height - 136, 485, 116), GUIContent.none);
         GUI.Label(new Rect(34, Screen.height - 128, 460, 30), "Stun all four gophers — " + StunnedCount + "/" + targets.Count, textStyle);
         GUI.Label(new Rect(34, Screen.height - 96, 455, 76),
-            "Aim and click to fire plasma when a gopher emerges.\nWASD move · Mouse aim · Left click fire\n Esc release/resume cursor", textStyle);
+            "Aim and click to fire plasma when a gopher emerges.\nWASD move · Mouse aim · Left click fire", textStyle);
         if (!InputManager.pauseInput && !Complete)
         {
             float x = Screen.width * 0.5f, y = Screen.height * 0.5f;
@@ -220,7 +220,5 @@ public class GopherTask : MonoBehaviour
             GUI.Label(new Rect(box.x + 30, box.y + 60, 400, 55),
                 "All four gophers stunned.\nTime " + finishedTime.ToString("F1") + "s · Shots " + Shots, textStyle);
         }
-        else if (InputManager.pauseInput)
-            GUI.Label(new Rect(Screen.width / 2f - 200, Screen.height / 2f - 25, 400, 50), "Press Esc to resume", titleStyle);
     }
 }
