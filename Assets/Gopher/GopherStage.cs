@@ -38,10 +38,6 @@ public class GopherStage : MonoBehaviour
     }
 
     void Update()
-    {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            SetPaused(!paused);
-    }
 
     public void SetPaused(bool value)
     {
