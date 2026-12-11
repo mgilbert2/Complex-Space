@@ -166,9 +166,9 @@ public class BeachPuzzle : MonoBehaviour
         GUI.matrix = Matrix4x4.Scale(new Vector3(scale,scale,1));
         float h=Screen.height/scale, w=Screen.width/scale;
         GUI.Box(new Rect(20,h-144,470,124),GUIContent.none);
-        GUI.Label(new Rect(36,h-135,440,32),solved ? "The chest is home. Curse lifted!" : "Return the chest to its hole",title);
-        GUI.Label(new Rect(36,h-101,440,46),solved ? "Press R to try again." : "Push it by walking into it.",body);
-        GUI.Label(new Rect(36,h-53,440,26),"WASD Move  ·  Mouse Look  ·  Q Map  ·  R Reset  ·  Esc Cursor",body);
+        GUI.Label(new Rect(36,h-135,440,32), "Push the chest into the hole",title);
+        GUI.Label(new Rect(36,h-101,440,46), "Notice the chest starts perpendicular to the hole",body);
+        GUI.Label(new Rect(36,h-53,440,26),"WASD Move  ·  Mouse Look  ·  R Reset  ·  Esc Cursor",body);
         if (paused) GUI.Label(new Rect(w/2-140,h/2-20,280,60),"Click to continue",title);
         if (mapVisible) DrawMap(new Rect(w-280,20,260,295));
     }
