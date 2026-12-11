@@ -16,7 +16,7 @@ public class BeachPuzzle : MonoBehaviour
     public int pushCount;
     GyroVector startPose, goalPose;
     WarpCollider chestCollider;
-    bool mapVisible, paused;
+    bool paused;
     float sink;
     GUIStyle title, body;
     Texture2D mapTexture;
@@ -39,7 +39,6 @@ public class BeachPuzzle : MonoBehaviour
         {
             if (keyboard.escapeKey.wasPressedThisFrame) SetPaused(!paused);
             if (keyboard.rKey.wasPressedThisFrame) ResetPuzzle();
-            if (keyboard.qKey.wasPressedThisFrame) mapVisible = !mapVisible;
         }
         if (paused && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) SetPaused(false);
         GyroVector relative = chest.localGV - goalPose;
@@ -170,7 +169,6 @@ public class BeachPuzzle : MonoBehaviour
         GUI.Label(new Rect(36,h-101,440,46), "Notice the chest starts perpendicular to the hole",body);
         GUI.Label(new Rect(36,h-53,440,26),"WASD Move  ·  Mouse Look  ·  R Reset  ·  Esc Cursor",body);
         if (paused) GUI.Label(new Rect(w/2-140,h/2-20,280,60),"Click to continue",title);
-        if (mapVisible) DrawMap(new Rect(w-280,20,260,295));
     }
 
     void DrawMap(Rect box)
